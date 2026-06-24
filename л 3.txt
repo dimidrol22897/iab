@@ -1,0 +1,151 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <cmath>
+
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
+
+using namespace std;
+
+struct Movie {
+    wstring title;
+    wstring director;
+    wstring actors;
+    wstring summary;
+};
+
+enum SlotStatus { EMPTY, OCCUPIED, DELETED };
+
+struct HashEntry {
+    wstring key;
+    Movie value;
+    SlotStatus status;
+    HashEntry() : status(EMPTY) {}
+};
+
+class HashTable {
+private:
+    vector<HashEntry> table;
+    int currentSize;
+    int capacity;
+    const double A = 0.6180339887;
+    const double MAX_LOAD_FACTOR = 0.7;
+
+    unsigned long long stringToInt(const wstring& s) const {
+        unsigned long long hash = 0;
+        for (size_t i = 0; i < s.length(); i++) {
+            hash = hash * 131 + (unsigned short)s[i];
+        }
+        return hash;
+    }
+
+    int hashFunction(const wstring& key) const {
+        unsigned long long k = stringToInt(key);
+        double temp = k * A;
+        double fractionalPart = temp - floor(temp);
+        return (int)(capacity * fractionalPart);
+    }
+
+    void rehash() {
+        int oldCapacity = capacity;
+        vector<HashEntry> oldTable = table;
+        capacity *= 2;
+        table.assign(capacity, HashEntry());
+        currentSize = 0;
+        for (int i = 0; i < oldCapacity; ++i) {
+            if (oldTable[i].status == OCCUPIED) {
+                insert(oldTable[i].key, oldTable[i].value);
+            }
+        }
+    }
+
+public:
+    HashTable(int initCapacity = 11) : capacity(initCapacity), currentSize(0) {
+        table.assign(capacity, HashEntry());
+    }
+
+    void insert(const wstring& key, const Movie& movie) {
+        if ((double)currentSize / capacity >= MAX_LOAD_FACTOR) rehash();
+        int index = hashFunction(key);
+        while (table[index].status == OCCUPIED) {
+            if (table[index].key == key) {
+                table[index].value = movie;
+                return;
+            }
+            index = (index + 1) % capacity;
+        }
+        table[index].key = key;
+        table[index].value = movie;
+        table[index].status = OCCUPIED;
+        currentSize++;
+    }
+
+    bool get(const wstring& key, Movie& result) {
+        int index = hashFunction(key);
+        int startIndex = index;
+        while (table[index].status != EMPTY) {
+            if (table[index].status == OCCUPIED && table[index].key == key) {
+                result = table[index].value;
+                return true;
+            }
+            index = (index + 1) % capacity;
+            if (index == startIndex) break;
+        }
+        return false;
+    }
+
+    void printAll() {
+        wcout << L"\n----------- СПИСОК ВСЕХ ФИЛЬМОВ В ТАБЛИЦЕ -----------" << endl;
+        bool found = false;
+        for (int i = 0; i < capacity; ++i) {
+            if (table[i].status == OCCUPIED) {
+                wcout << L"Ячейка [" << i << L"]: " << table[i].value.title 
+                      << L" (Режиссер: " << table[i].value.director << L")" << endl;
+                found = true;
+            }
+        }
+        if (!found) wcout << L"Таблица пуста." << endl;
+        wcout << L"----------------------------------------------------" << endl;
+    }
+};
+
+int main() {
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    _setmode(_fileno(stdin), _O_U16TEXT);
+#endif
+
+    HashTable movieTable;
+
+    movieTable.insert(L"Начало", {L"Начало", L"Кристофер Нолан", L"Леонардо Ди Каприо", L"Проникновение в сны"});
+    movieTable.insert(L"Матрица", {L"Матрица", L"Лана Вачовски", L"Киану Ривз", L"Симуляция реальности"});
+    movieTable.insert(L"Интерстеллар", {L"Интерстеллар", L"Кристофер Нолан", L"Мэттью Макконахи", L"Путешествие через космос"});
+    movieTable.insert(L"Гладиатор", {L"Гладиатор", L"Ридли Скотт", L"Рассел Кроу", L"История генерала"});
+
+    wcout << L"База кинофильмов успешно загружена." << endl;
+    movieTable.printAll();
+
+    wstring input;
+    while (true) {
+        wcout << L"\nВведите название фильма для поиска (или 'выход'): ";
+        if (!getline(wcin, input)) break;
+
+        if (input == L"выход" || input == L"Выход") break;
+
+        Movie found;
+        if (movieTable.get(input, found)) {
+            wcout << L"\n>>> ИНФОРМАЦИЯ О ФИЛЬМЕ <<<" << endl;
+            wcout << L"Название:  " << found.title << endl;
+            wcout << L"Режиссер:  " << found.director << endl;
+            wcout << L"Актеры:    " << found.actors << endl;
+            wcout << L"Описание:  " << found.summary << endl;
+        } else {
+            wcout << L"\n[!] Фильм '" << input << L"' не найден." << endl;
+        }
+    }
+
+    return 0;
+}

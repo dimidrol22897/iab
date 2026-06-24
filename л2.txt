@@ -1,0 +1,84 @@
+#include <iostream>
+#include <string>
+#include <set>
+#include <clocale>
+
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
+
+using namespace std;
+
+void printSet(const wstring& label, const set<wchar_t>& s) {
+    wcout << label << L": ";
+    if (s.empty()) {
+        wcout << L"(пусто)";
+    } else {
+        for (set<wchar_t>::iterator it = s.begin(); it != s.end(); ++it) {
+            wcout << *it << L" ";
+        }
+    }
+    wcout << endl;
+}
+
+int main() {
+    #ifdef _WIN32
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    _setmode(_fileno(stdin), _O_U16TEXT);
+    #else
+    setlocale(LC_ALL, "");
+    #endif
+
+    wstring str1, str2, str3;
+    
+    wcout << L"Введите первую строку: ";
+    getline(wcin, str1);
+    wcout << L"Введите вторую строку: ";
+    getline(wcin, str2);
+    wcout << L"Введите третью строку: ";
+    getline(wcin, str3);
+
+    set<wchar_t> C1, C2, C3;
+    for (size_t i = 0; i < str1.length(); ++i) C1.insert(str1[i]);
+    for (size_t i = 0; i < str2.length(); ++i) C2.insert(str2[i]);
+    for (size_t i = 0; i < str3.length(); ++i) C3.insert(str3[i]);
+
+    set<wchar_t> res1;
+    for (set<wchar_t>::iterator it = C1.begin(); it != C1.end(); ++it) {
+        if (C2.count(*it) && C3.count(*it)) {
+            res1.insert(*it);
+        }
+    }
+
+    set<wchar_t> res2;
+    for (set<wchar_t>::iterator it = C1.begin(); it != C1.end(); ++it) {
+        if (C2.count(*it) == 0 && C3.count(*it) == 0) {
+            res2.insert(*it);
+        }
+    }
+
+    set<wchar_t> allChars;
+    allChars.insert(C1.begin(), C1.end());
+    allChars.insert(C2.begin(), C2.end());
+    allChars.insert(C3.begin(), C3.end());
+
+    set<wchar_t> res3;
+    for (set<wchar_t>::iterator it = allChars.begin(); it != allChars.end(); ++it) {
+        int count = 0;
+        if (C1.count(*it)) count++;
+        if (C2.count(*it)) count++;
+        if (C3.count(*it)) count++;
+        
+        if (count >= 2) {
+            res3.insert(*it);
+        }
+    }
+
+    wcout << L"\nРезультаты:" << endl;
+    printSet(L"1) Встречаются во всех строках", res1);
+    printSet(L"2) Только в первой строке", res2);
+    printSet(L"3) Минимум в двух строках", res3);
+
+    return 0;
+}
